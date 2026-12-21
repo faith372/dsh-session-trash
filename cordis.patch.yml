@@ -1,0 +1,4 @@
+- insert:
+    - id: local-session-trash
+      name: dsh-session-trash
+      config: {}
