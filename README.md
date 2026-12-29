@@ -2,7 +2,7 @@
 
 右键选择「删除会话…」将会话移入回收站。你可以先预览最近一轮问答，再决定恢复或彻底删除。回收站不会自动清空。
 
-适用于 Windows 本机 DeepSeek Harness 0.3.0-rc.4 桌面端，使用默认的 `%USERPROFILE%\.dsh\sessions` JSONL 存储。插件不调用模型，也不连接外部服务。
+适用于 Windows 本机 DeepSeek Harness 0.3.x 和 0.4.x（含已发布的 Alpha 和 RC 版本）桌面端，使用默认的 `%USERPROFILE%\.dsh\sessions` JSONL 存储。插件不调用模型，也不连接外部服务。
 
 ## 界面预览
 
@@ -14,7 +14,7 @@
 
 ## 安装
 
-1. 下载 [v1.1.0 源码压缩包](https://github.com/faith372/dsh-session-trash/archive/refs/tags/v1.1.0.zip) 并解压，或克隆本仓库。
+1. 下载 [v1.1.1 源码压缩包](https://github.com/faith372/dsh-session-trash/archive/refs/tags/v1.1.1.zip) 并解压，或克隆本仓库。
 2. 等待任务完成，保存草稿，从系统托盘退出 DeepSeek Harness。
 3. 在包含 `install.ps1` 的目录打开 PowerShell 7，运行下方命令。
 
@@ -23,6 +23,10 @@
 ```
 
 重新启动 Harness，打开左下角账号菜单中的「设置 → 会话回收站」。安装器会先备份桌面配置清单，然后复制插件文件并注册本地插件。已安装同名插件时，脚本会停止，避免覆盖现有版本。
+
+## 从 v1.1.0 升级
+
+如果之前用 install.ps1 安装，先完全退出 Harness，备份 `%USERPROFILE%\.dsh\profiles\desktop\plugins\dsh-session-trash`，再用新包内的 `package.json`、`cordis.patch.yml`、`index.js` 和 `client.js` 替换该目录的同名文件。原有注册和回收站记录继续有效，无需重跑安装脚本。请保留 `%USERPROFILE%\.dsh\dsh-session-trash` 下的恢复凭证。
 
 ## 使用方法
 

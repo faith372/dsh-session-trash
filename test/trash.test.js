@@ -238,3 +238,46 @@ test('预览截断长消息，未回复的提问不会拼接上轮回答', async
   f.ctx.sessionQuery.readSurface=async()=>({session:{...f.header,createdAt:0},events:[]})
   await assert.rejects(f.run(req))
 })
+
+test('新版宿主可以恢复旧凭证并保留迁移前后的日志', async t => {
+  const f = fixture(t)
+  const ticket = randomUUID()
+  const entry = { id: f.id, ticket, title: '升级前的会话', pinned: true,
+    createdAt: f.header.createdAt, movedAt: Date.now() }
+  const folder = path.join(f.home, 'dsh-session-trash')
+  fs.mkdirSync(folder, { recursive: true })
+  fs.writeFileSync(path.join(folder, f.id + '.json'), JSON.stringify(entry))
+  const v3 = path.join(f.dir, 'session.v3.jsonl')
+  fs.writeFileSync(v3, JSON.stringify({ ...f.header, version: 3 }) + '\n')
+  const files = [f.old, v3, f.file]
+  const before = files.map(file => fs.readFileSync(file))
+  await f.registry.archiveSession(f.id)
+  const fresh = createTrash(f.ctx, f.home)
+  const [item] = (await fresh.run({ action: 'list' })).items
+  assert.equal(item.status, 'ready')
+  assert.equal(item.ticket, ticket)
+  await fresh.run({ action: 'restore', id: f.id, ticket })
+  assert.deepEqual(f.registry.pinnedSessionIds, [f.id])
+  assert.deepEqual(files.map(file => fs.readFileSync(file)), before)
+  assert.deepEqual(await f.list(), [])
+})
+
+test('出现未知版本的会话日志时保留所有版本并允许恢复', async t => {
+  const f = fixture(t)
+  const request = await f.prepare()
+  const next = path.join(f.dir, 'session.v5.jsonl')
+  fs.writeFileSync(next, JSON.stringify({ ...f.header, version: 5 }))
+  assert.equal((await f.list())[0].status, 'unknown')
+  await assert.rejects(f.run(request), /未知文件/)
+  assert.ok([f.old, f.file, next].every(file => fs.existsSync(file)))
+  await f.run({ ...request, action: 'restore' })
+  assert.deepEqual(f.registry.archivedSessionIds, [])
+})
+
+test('非 JSONL 存储不会归档或创建删除凭证', async t => {
+  const f = fixture(t)
+  f.store.locate = () => ({ kind: 'sqlite' })
+  await assert.rejects(f.move(), /仅支持/)
+  assert.deepEqual(f.registry.archivedSessionIds, [])
+  assert.deepEqual(await f.list(), [])
+})
